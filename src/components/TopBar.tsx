@@ -408,13 +408,19 @@ export function TopBar({
           )}
         </div>
 
-        {/* Sole Primary CTA: High-Contrast Ink Pill */}
+        {/* Sole Primary CTA: Luminous High-Contrast Ink Pill */}
         <button
           id="copyPrimaryBtn"
           type="button"
           disabled={!hasImage || copyPhase === 'copying'}
           onClick={onCopy}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--studio-ink)] px-3 text-xs font-semibold text-[var(--studio-ink-inv)] transition-colors hover:bg-[var(--studio-ink-hover)] disabled:cursor-not-allowed disabled:opacity-35 sm:px-4"
+          onPointerMove={(e) => {
+            if (!hasImage || copyPhase === 'copying') return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty('--mx', `${Math.round(e.clientX - rect.left)}px`);
+            e.currentTarget.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
+          }}
+          className="cta-luminous inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-35 sm:px-4"
         >
           {copyPhase === 'copying' ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

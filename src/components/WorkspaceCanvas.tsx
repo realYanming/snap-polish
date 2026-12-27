@@ -220,6 +220,13 @@ export function WorkspaceCanvas({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t.followAriaLabel}
+        onPointerMove={(e) => {
+          const cta = e.currentTarget.querySelector<HTMLElement>('#creatorFollowCta');
+          if (!cta) return;
+          const rect = cta.getBoundingClientRect();
+          cta.style.setProperty('--mx', `${Math.round(e.clientX - rect.left)}px`);
+          cta.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
+        }}
         className="group absolute bottom-3 right-3 z-20 inline-flex items-center gap-2 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)]/95 py-1 pl-1 pr-1.5 shadow-[var(--studio-shadow)] backdrop-blur-md transition-all hover:border-[var(--studio-border-strong)] sm:bottom-4 sm:right-4 sm:gap-2.5 sm:py-1.5 sm:pl-1.5 sm:pr-2"
       >
         <img
@@ -237,7 +244,10 @@ export function WorkspaceCanvas({
             @realYanming
           </span>
         </span>
-        <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--studio-ink)] px-2.5 text-[11px] font-semibold text-[var(--studio-ink-inv)] transition-colors group-hover:bg-[var(--studio-ink-hover)] sm:h-7 sm:px-3">
+        <span
+          id="creatorFollowCta"
+          className="cta-luminous inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold sm:h-7 sm:px-3"
+        >
           <svg
             viewBox="0 0 24 24"
             aria-hidden="true"
