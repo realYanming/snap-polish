@@ -227,21 +227,29 @@ export function WorkspaceCanvas({
           cta.style.setProperty('--mx', `${Math.round(e.clientX - rect.left)}px`);
           cta.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
         }}
-        className="group absolute bottom-3 right-3 z-20 inline-flex items-center gap-2 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)]/95 py-1 pl-1 pr-1.5 shadow-[var(--studio-shadow)] backdrop-blur-md transition-all hover:border-[var(--studio-border-strong)] sm:bottom-4 sm:right-4 sm:gap-2.5 sm:py-1.5 sm:pl-1.5 sm:pr-2"
+        className="group absolute bottom-3 right-3 z-20 inline-flex items-center gap-3.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)]/95 py-1 pl-1 pr-1.5 shadow-[var(--studio-shadow)] backdrop-blur-md transition-all hover:border-[var(--studio-border-strong)] sm:bottom-4 sm:right-4 sm:gap-4 sm:py-1.5 sm:pl-1.5 sm:pr-2"
       >
-        <img
-          src={resolvePublicAsset('avatar-yanming.svg')}
-          alt=""
-          width={30}
-          height={30}
-          className="h-6 w-6 shrink-0 rounded-full ring-1 ring-[var(--studio-border)] sm:h-7 sm:w-7"
-        />
-        <span className="flex min-w-0 flex-col leading-tight">
-          <span className="text-[11px] font-semibold text-[var(--studio-ink)] sm:text-xs">
-            Yanming
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full sm:h-7 sm:w-7">
+            <img
+              src={resolvePublicAsset('avatar-yanming.webp')}
+              alt=""
+              width={28}
+              height={28}
+              className="h-full w-full rounded-full object-cover"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-[var(--studio-border-strong)]"
+            />
           </span>
-          <span className="hidden text-[10px] text-[var(--studio-muted)] sm:inline">
-            @realYanming
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="text-[11px] font-semibold text-[var(--studio-ink)] sm:text-xs">
+              Yanming
+            </span>
+            <span className="hidden text-[10px] text-[var(--studio-muted)] sm:inline">
+              @realYanming
+            </span>
           </span>
         </span>
         <span
