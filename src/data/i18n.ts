@@ -55,9 +55,11 @@ export interface TranslationPack {
   sourceColor: string;
   catAll: string;
   catMinimal: string;
+  catMacos: string;
   catScenic: string;
   catEditorial: string;
   catPixel: string;
+  catAscii: string;
   autoBlurNote: string;
   uploadBgTitle: string;
   uploadBgDesc: string;
@@ -116,6 +118,10 @@ export interface TranslationPack {
   statusDownloadFailed: string;
   githubLabel: string;
   authorLabel: string;
+  followCta: string;
+  followAriaLabel: string;
+  themeToDark: string;
+  themeToLight: string;
 }
 
 export const UI_TEXT: Record<Language, TranslationPack> = {
@@ -160,9 +166,11 @@ export const UI_TEXT: Record<Language, TranslationPack> = {
     sourceColor: '颜色',
     catAll: '全部',
     catMinimal: '极简',
+    catMacos: 'macOS',
     catScenic: '风景',
     catEditorial: '纹理',
     catPixel: '像素',
+    catAscii: 'ASCII',
     autoBlurNote: '自动取当前截图边缘外扩模糊作为背景，无白边漏缝。',
     uploadBgTitle: '自定义本地背景图',
     uploadBgDesc: '选择任意本地图片作为背景，默认 Cover 居中铺满且不留白边。',
@@ -221,6 +229,10 @@ export const UI_TEXT: Record<Language, TranslationPack> = {
     statusDownloadFailed: '导出失败，请稍后重试。',
     githubLabel: 'GitHub',
     authorLabel: '@realYanming',
+    followCta: '关注',
+    followAriaLabel: '在 X 上关注 Yanming (@realYanming)',
+    themeToDark: '切换为暗色工作台',
+    themeToLight: '切换为亮色工作台',
   },
   en: {
     documentTitle: 'SnapPolish - Screenshot Beautifier Studio',
@@ -263,9 +275,11 @@ export const UI_TEXT: Record<Language, TranslationPack> = {
     sourceColor: 'Color',
     catAll: 'All',
     catMinimal: 'Minimal',
+    catMacos: 'macOS',
     catScenic: 'Scenic',
     catEditorial: 'Editorial',
     catPixel: 'Pixel',
+    catAscii: 'ASCII',
     autoBlurNote: 'Extends and blurs the active screenshot cleanly with zero edge bleed.',
     uploadBgTitle: 'Custom Local Background',
     uploadBgDesc: 'Choose any local image. Automatically fills the canvas with cover framing.',
@@ -324,5 +338,9 @@ export const UI_TEXT: Record<Language, TranslationPack> = {
     statusDownloadFailed: 'Download failed. Please try again.',
     githubLabel: 'GitHub',
     authorLabel: '@realYanming',
+    followCta: 'Follow',
+    followAriaLabel: 'Follow Yanming (@realYanming) on X',
+    themeToDark: 'Switch to Dark Studio',
+    themeToLight: 'Switch to Light Studio',
   },
 };

@@ -1,15 +1,23 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Clipboard-first screenshot beautifier studio. 100% local in-browser processing with scenic, editorial, pixel, and blur backgrounds."
+      content="Clipboard-first screenshot beautifier studio. 100% local in-browser processing with macOS, scenic, editorial, pixel, ASCII, and blur backgrounds."
     />
     <title>SnapPolish - 截图美化工作台</title>
+    <script>
+      try {
+        var t = localStorage.getItem('snap_polish_theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-[#0b0c0e] text-[#f4f4f5] antialiased selection:bg-blue-500/30 selection:text-white">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

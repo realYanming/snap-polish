@@ -790,12 +790,219 @@ async function generatePixel() {
   }
 }
 
+// ---------- MACOS DESKTOP WALLPAPERS (5) ----------
+
+async function generateMacOS() {
+  const W = 1920;
+  const H = 1200;
+
+  // 17. Sequoia Twilight (Deep alpine pine & luminous twilight sky canopy with warm horizon glow)
+  {
+    const noise = makeNoise2D(1701);
+    const grain = mulberry32(1702);
+    const ridge1 = makeRidge1D(1711);
+    const ridge2 = makeRidge1D(1712);
+    const h1 = new Float32Array(W);
+    const h2 = new Float32Array(W);
+    for (let x = 0; x < W; x++) {
+      const nx = x / (W - 1);
+      h1[x] = 0.64 - ridge1(nx, 2.1, 4) * 0.14 - Math.sin(nx * Math.PI) * 0.04;
+      h2[x] = 0.77 - ridge2(nx + 0.4, 2.7, 5) * 0.12;
+    }
+    const sky = [
+      [0.0, hexToRgb('#091322')],
+      [0.28, hexToRgb('#122a44')],
+      [0.54, hexToRgb('#244f69')],
+      [0.76, hexToRgb('#7a6c79')],
+      [0.92, hexToRgb('#d8936e')],
+      [1.0, hexToRgb('#f0ba86')],
+    ];
+    const buf = renderBuffer(W, H, (nx, ny, x) => {
+      let col = sampleGradient(sky, clamp(ny / 0.85, 0, 1));
+      // Warm dusk sun radiance on right-center horizon
+      const sunGlow = Math.exp(-Math.hypot((nx - 0.62) * 1.35, (ny - 0.62) * 2.0) * 2.3);
+      col = blendColor(col, hexToRgb('#ffd39e'), sunGlow * 0.52);
+
+      // Soft twilight silk bands
+      const wave = Math.sin(nx * 3.8 + ny * 2.4 + noise.fbm(nx * 2.4, ny * 2.4, 3) * 2.2);
+      const band = smoothstep(0.15, 0.95, wave * 0.5 + 0.5) * smoothstep(0.75, 0.1, ny);
+      col = blendColor(col, hexToRgb('#4f89a6'), band * 0.22);
+
+      if (ny >= h1[x]) {
+        const d = clamp((ny - h1[x]) / 0.2, 0, 1);
+        const mist = smoothstep(0.14, 0, ny - h1[x]) * 0.42;
+        col = blendColor(hexToRgb('#1b333a'), hexToRgb('#d99f7c'), mist);
+        col = blendColor(col, hexToRgb('#0c1b21'), d * 0.45);
+      }
+      if (ny >= h2[x]) {
+        const d = clamp((ny - h2[x]) / 0.16, 0, 1);
+        const rim = smoothstep(0.035, 0, ny - h2[x]) * 0.25;
+        col = blendColor(hexToRgb('#0c1b1d'), hexToRgb('#487170'), rim);
+        col = blendColor(col, hexToRgb('#071012'), d * 0.5);
+      }
+      const g = (grain() - 0.5) * 4;
+      return [col[0] + g, col[1] + g, col[2] + g];
+    });
+    await savePair('macos', 'sequoia-twilight', buf, W, H);
+  }
+
+  // 18. Sonoma Silk (Sculpted flowing silk hills & ribbons in teal, azure, rose, and warm gold)
+  {
+    const noise = makeNoise2D(1801);
+    const grain = mulberry32(1802);
+    const ribbons = [
+      { y0: 0.18, amp: 0.11, freq: 1.5, phase: 0.3, top: hexToRgb('#114b6e'), bot: hexToRgb('#1c7999'), spec: hexToRgb('#6bd3e8') },
+      { y0: 0.36, amp: 0.13, freq: 1.8, phase: 1.8, top: hexToRgb('#1d637d'), bot: hexToRgb('#2a9196'), spec: hexToRgb('#9ae3d2') },
+      { y0: 0.54, amp: 0.12, freq: 1.6, phase: 3.3, top: hexToRgb('#6a3f75'), bot: hexToRgb('#c96177'), spec: hexToRgb('#f7b59e') },
+      { y0: 0.72, amp: 0.11, freq: 1.9, phase: 4.9, top: hexToRgb('#9c445c'), bot: hexToRgb('#e08a60'), spec: hexToRgb('#ffe0a8') },
+      { y0: 0.88, amp: 0.09, freq: 1.4, phase: 0.9, top: hexToRgb('#27325c'), bot: hexToRgb('#141c38'), spec: hexToRgb('#6080c4') },
+    ];
+    const buf = renderBuffer(W, H, (nx, ny) => {
+      let col = blendColor(hexToRgb('#0c2847'), hexToRgb('#154b70'), ny);
+      const warp = (noise.fbm(nx * 2.2, ny * 2.2, 3) - 0.5) * 0.08;
+      for (const r of ribbons) {
+        const curve =
+          r.y0 +
+          Math.sin(nx * Math.PI * r.freq + r.phase) * r.amp +
+          Math.cos(nx * Math.PI * r.freq * 0.5 - r.phase) * (r.amp * 0.38) +
+          warp;
+        if (ny >= curve) {
+          const dist = ny - curve;
+          const t = smoothstep(0, 0.24, dist);
+          let c = blendColor(r.top, r.bot, t);
+          // Crisp satin specular edge right along the silk fold
+          const rim = Math.exp(-dist * 26) * (0.45 + 0.35 * Math.sin(nx * 4 + r.phase));
+          c = blendColor(c, r.spec, clamp(rim, 0, 0.72));
+          // Soft ambient shadow cast under fold
+          const shadow = smoothstep(0.08, 0.32, dist) * 0.16;
+          c = blendColor(c, hexToRgb('#080d1a'), shadow);
+          col = c;
+        }
+      }
+      const g = (grain() - 0.5) * 3.8;
+      return [col[0] + g, col[1] + g, col[2] + g];
+    });
+    await savePair('macos', 'sonoma-silk', buf, W, H);
+  }
+
+  // 19. Ventura Warm Arc (Luminous warm amber/coral sculptural arcs floating on deep studio blue)
+  {
+    const grain = mulberry32(1901);
+    const bgStops = [
+      [0.0, hexToRgb('#0c204a')],
+      [0.45, hexToRgb('#164085')],
+      [1.0, hexToRgb('#0a1938')],
+    ];
+    const arcs = [
+      { cx: 0.52, cy: 0.88, rx: 0.68, ry: 0.64, inner: 0.58, c1: hexToRgb('#d95736'), c2: hexToRgb('#f5a442'), glow: 0.55 },
+      { cx: 0.46, cy: 0.96, rx: 0.56, ry: 0.56, inner: 0.42, c1: hexToRgb('#e86b35'), c2: hexToRgb('#ffd269'), glow: 0.65 },
+      { cx: 0.58, cy: 1.04, rx: 0.48, ry: 0.46, inner: 0.24, c1: hexToRgb('#b53348'), c2: hexToRgb('#f28b49'), glow: 0.5 },
+    ];
+    const buf = renderBuffer(W, H, (nx, ny) => {
+      let col = sampleGradient(bgStops, ny * 0.7 + nx * 0.3);
+      // Warm atmospheric backlight
+      const backGlow = Math.exp(-Math.hypot((nx - 0.5) * 1.15, (ny - 0.62) * 1.35) * 2.2);
+      col = blendColor(col, hexToRgb('#ff9e4f'), backGlow * 0.45);
+
+      for (const a of arcs) {
+        const dx = (nx - a.cx) / a.rx;
+        const dy = (ny - a.cy) / a.ry;
+        const d = Math.hypot(dx, dy);
+        if (d < 1.0 && d > a.inner) {
+          const bandT = (d - a.inner) / (1.0 - a.inner);
+          const shade = blendColor(a.c1, a.c2, smoothstep(0.05, 0.92, bandT));
+          const edgeAlpha =
+            smoothstep(a.inner, a.inner + 0.035, d) *
+            smoothstep(1.0, 0.965, d);
+          const highlight = Math.exp(-Math.pow((bandT - 0.84) / 0.14, 2)) * a.glow;
+          const lit = blendColor(shade, hexToRgb('#fff3c4'), highlight);
+          col = blendColor(col, lit, edgeAlpha * 0.92);
+        }
+      }
+      const g = (grain() - 0.5) * 3.8;
+      return [col[0] + g, col[1] + g, col[2] + g];
+    });
+    await savePair('macos', 'ventura-arc', buf, W, H);
+  }
+
+  // 20. Monterey Night Ribbon (Sweeping velvet violet, magenta & deep indigo waves on obsidian)
+  {
+    const noise = makeNoise2D(2001);
+    const grain = mulberry32(2002);
+    const waves = [
+      { y0: 0.24, amp: 0.14, freq: 1.35, phase: 0.5, dark: hexToRgb('#1a0c38'), mid: hexToRgb('#4f1d7a'), lit: hexToRgb('#b65ef2') },
+      { y0: 0.44, amp: 0.16, freq: 1.55, phase: 2.1, dark: hexToRgb('#240d45'), mid: hexToRgb('#8a2682'), lit: hexToRgb('#f06bc2') },
+      { y0: 0.64, amp: 0.15, freq: 1.45, phase: 3.9, dark: hexToRgb('#180a33'), mid: hexToRgb('#5f1f87'), lit: hexToRgb('#d86cf0') },
+      { y0: 0.82, amp: 0.12, freq: 1.65, phase: 5.4, dark: hexToRgb('#0b071c'), mid: hexToRgb('#2d1354'), lit: hexToRgb('#7e46c4') },
+    ];
+    const buf = renderBuffer(W, H, (nx, ny) => {
+      let col = blendColor(hexToRgb('#070512'), hexToRgb('#160b2e'), ny);
+      const drift = (noise.fbm(nx * 2.0, ny * 2.0, 3) - 0.5) * 0.06;
+      for (const w of waves) {
+        const yEdge =
+          w.y0 +
+          Math.sin(nx * Math.PI * w.freq + w.phase) * w.amp +
+          Math.cos(nx * Math.PI * 0.8 + w.phase * 0.6) * (w.amp * 0.3) +
+          drift;
+        if (ny >= yEdge) {
+          const d = ny - yEdge;
+          let c = blendColor(w.mid, w.dark, smoothstep(0.02, 0.26, d));
+          const crest = Math.exp(-d * 22) * (0.5 + 0.5 * Math.sin(nx * 3.1 + w.phase));
+          c = blendColor(c, w.lit, clamp(crest * 0.85, 0, 0.85));
+          col = c;
+        } else {
+          // Soft violet glow spilling just above the ribbon crest
+          const glow = Math.exp(-(yEdge - ny) * 16) * 0.22;
+          col = blendColor(col, w.lit, glow);
+        }
+      }
+      const g = (grain() - 0.5) * 4;
+      return [col[0] + g, col[1] + g, col[2] + g];
+    });
+    await savePair('macos', 'monterey-ribbon', buf, W, H);
+  }
+
+  // 21. Titanium Flow (MacBook Pro anodized brushed titanium & warm specular sweeps)
+  {
+    const noise = makeNoise2D(2101);
+    const grain = mulberry32(2102);
+    const buf = renderBuffer(W, H, (nx, ny) => {
+      let col = blendColor(hexToRgb('#0c0d10'), hexToRgb('#1a1c21'), ny * 0.6 + nx * 0.4);
+
+      // Two intersecting sculpted metallic light arcs
+      const c1 = Math.abs(ny - (0.48 + Math.sin(nx * 2.9 - 0.5) * 0.22));
+      const c2 = Math.abs(ny - (0.58 - Math.cos(nx * 2.4 + 0.7) * 0.2));
+
+      const beam1 = Math.exp(-c1 * 7.5);
+      const beam2 = Math.exp(-c2 * 9.0);
+      const sharp1 = Math.exp(-c1 * 34);
+      const sharp2 = Math.exp(-c2 * 38);
+
+      col = blendColor(col, hexToRgb('#595c64'), beam1 * 0.58);
+      col = blendColor(col, hexToRgb('#8a857c'), beam2 * 0.48);
+      col = blendColor(col, hexToRgb('#d8d5ce'), clamp(sharp1 * 0.52 + sharp2 * 0.45, 0, 0.75));
+
+      // Subtle cool studio highlight on upper left & warm tungsten on lower right
+      const cool = Math.exp(-Math.hypot((nx - 0.22) * 1.2, (ny - 0.25) * 1.2) * 2.4);
+      const warm = Math.exp(-Math.hypot((nx - 0.8) * 1.2, (ny - 0.75) * 1.2) * 2.4);
+      col = blendColor(col, hexToRgb('#94a3b8'), cool * 0.14);
+      col = blendColor(col, hexToRgb('#c2b59b'), warm * 0.16);
+
+      // Micro anodized brushed-metal grain
+      const brush = (noise.sample(nx * 90, ny * 6) - 0.5) * 5 + (grain() - 0.5) * 4.5;
+      return [col[0] + brush, col[1] + brush, col[2] + brush];
+    });
+    await savePair('macos', 'titanium-flow', buf, W, H);
+  }
+}
+
 async function main() {
   await fs.mkdir(OUT_DIR, { recursive: true });
   await generateScenic();
   await generateEditorial();
   await generatePixel();
-  console.log('Done generating 16 same-origin background pairs (32 WebP files).');
+  await generateMacOS();
+  console.log('Done generating 21 same-origin background pairs (42 WebP files).');
 }
 
 main().catch((err) => {

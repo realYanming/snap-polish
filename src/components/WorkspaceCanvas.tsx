@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlertCircle, ClipboardPaste, ShieldCheck, Upload } from 'lucide-react';
+import { resolvePublicAsset } from '../data/presets';
 import { computeCanvasMetrics } from '../engine/layout';
 import { renderSceneToCanvas } from '../engine/renderer';
 import type { CanvasMetrics, CanvasRatioId, SceneState } from '../engine/types';
@@ -40,7 +41,7 @@ export function WorkspaceCanvas({
     height: 0,
   });
 
-  // Measure available workspace area strictly for preview fitting (NEVER used as export truth!)
+  // Measure available workspace area strictly for preview fitting (NEVER used as export truth)
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -77,7 +78,7 @@ export function WorkspaceCanvas({
     );
 
     const padX = stageSize.width < 640 ? 24 : 56;
-    const padY = stageSize.height < 500 ? 32 : 64;
+    const padY = stageSize.height < 500 ? 44 : 72;
     const availW = Math.max(180, stageSize.width - padX * 2);
     const availH = Math.max(160, stageSize.height - padY * 2);
 
@@ -115,47 +116,47 @@ export function WorkspaceCanvas({
   return (
     <main
       ref={stageRef}
-      className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden bg-[#0b0c0e] p-4 sm:p-8"
+      className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden bg-[var(--studio-canvas)] p-4 pb-16 sm:p-8 sm:pb-16"
     >
-      {/* Subtle studio dot grid backdrop */}
+      {/* Subtle architectural dot grid backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.16]"
+        className="pointer-events-none absolute inset-0"
         style={{
-          backgroundImage: 'radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
+          backgroundImage: 'radial-gradient(var(--studio-dot) 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
         }}
       />
 
       {!shotImage ? (
-        <div className="relative z-10 flex w-full max-w-md flex-col items-center rounded-xl border border-dashed border-white/15 bg-[#121316]/90 px-6 py-10 text-center">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-[#181a1f] text-zinc-300">
+        <div className="relative z-10 flex w-full max-w-md flex-col items-center rounded-3xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-7 py-11 text-center shadow-[var(--studio-shadow)]">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--studio-border)] bg-[var(--studio-subtle)] text-[var(--studio-ink)]">
             <ClipboardPaste className="h-5 w-5" aria-hidden="true" />
           </div>
 
-          <h2 className="text-base font-semibold tracking-tight text-zinc-100">
+          <h2 className="text-base font-semibold tracking-tight text-[var(--studio-ink)]">
             {t.emptyTitle}
           </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--studio-muted)]">
             {t.emptySubtitle}
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-            <kbd className="font-mono-num inline-flex h-9 items-center rounded-md border border-white/10 bg-[#181a1f] px-3 text-xs font-medium text-zinc-200">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <kbd className="font-mono-num inline-flex h-9 items-center rounded-full border border-[var(--studio-border)] bg-[var(--studio-subtle)] px-3.5 text-xs font-medium text-[var(--studio-ink)]">
               {t.emptyPasteShortcut}
             </kbd>
             <button
               type="button"
               onClick={onUploadClick}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-blue-600 px-4 text-xs font-medium text-white transition-colors hover:bg-blue-500"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--studio-ink)] px-5 text-xs font-semibold text-[var(--studio-ink-inv)] transition-colors hover:bg-[var(--studio-ink-hover)]"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.emptyUploadBtn}</span>
             </button>
           </div>
 
-          <p className="mt-6 flex items-center gap-1.5 text-[11px] text-zinc-500">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
+          <p className="mt-6 flex items-center gap-1.5 text-[11px] text-[var(--studio-muted)]">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t.emptyPrivacyNote}</span>
           </p>
         </div>
@@ -164,14 +165,14 @@ export function WorkspaceCanvas({
           <div
             className={`relative overflow-hidden transition-shadow ${
               isTransparent
-                ? 'canvas-checkerboard rounded-lg ring-1 ring-white/15'
-                : 'shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75)]'
+                ? 'canvas-checkerboard rounded-2xl ring-1 ring-[var(--studio-border-strong)]'
+                : 'shadow-[var(--studio-canvas-shadow)]'
             }`}
             style={{
               width: displaySize.width ? `${displaySize.width}px` : undefined,
               height: displaySize.height ? `${displaySize.height}px` : undefined,
               borderRadius: isTransparent
-                ? '8px'
+                ? '16px'
                 : `${Math.round(
                     state.style.frameRadius *
                       (latestMetrics && displaySize.width
@@ -191,19 +192,19 @@ export function WorkspaceCanvas({
           {latestMetrics?.ratioMismatch && (
             <div
               role="note"
-              className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200/95"
+              className="flex flex-wrap items-center justify-center gap-2 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 py-1.5 text-xs text-[var(--studio-muted)] shadow-[var(--studio-shadow)]"
             >
-              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--studio-ink)]" aria-hidden="true" />
               <span>
                 {t.mismatchHint}{' '}
-                <strong className="font-semibold text-amber-100">
+                <strong className="font-semibold text-[var(--studio-ink)]">
                   {t.ratioLabels[latestMetrics.recommendedRatio].title}
                 </strong>
               </span>
               <button
                 type="button"
                 onClick={() => onSwitchRatio(latestMetrics.recommendedRatio)}
-                className="rounded bg-amber-400/20 px-2 py-0.5 text-[11px] font-medium text-amber-100 transition-colors hover:bg-amber-400/30"
+                className="rounded-full bg-[var(--studio-ink)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--studio-ink-inv)] transition-colors hover:bg-[var(--studio-ink-hover)]"
               >
                 {t.mismatchSwitchAction}
               </button>
@@ -212,15 +213,51 @@ export function WorkspaceCanvas({
         </div>
       )}
 
+      {/* Floating creator follow capsule (DOM overlay only, never drawn into exported PNG) */}
+      <a
+        id="creatorFollowBadge"
+        href="https://x.com/intent/follow?screen_name=realYanming"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={t.followAriaLabel}
+        className="group absolute bottom-3 right-3 z-20 inline-flex items-center gap-2 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)]/95 py-1 pl-1 pr-1.5 shadow-[var(--studio-shadow)] backdrop-blur-md transition-all hover:border-[var(--studio-border-strong)] sm:bottom-4 sm:right-4 sm:gap-2.5 sm:py-1.5 sm:pl-1.5 sm:pr-2"
+      >
+        <img
+          src={resolvePublicAsset('avatar-yanming.svg')}
+          alt=""
+          width={30}
+          height={30}
+          className="h-6 w-6 shrink-0 rounded-full ring-1 ring-[var(--studio-border)] sm:h-7 sm:w-7"
+        />
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="text-[11px] font-semibold text-[var(--studio-ink)] sm:text-xs">
+            Yanming
+          </span>
+          <span className="hidden text-[10px] text-[var(--studio-muted)] sm:inline">
+            @realYanming
+          </span>
+        </span>
+        <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--studio-ink)] px-2.5 text-[11px] font-semibold text-[var(--studio-ink-inv)] transition-colors group-hover:bg-[var(--studio-ink-hover)] sm:h-7 sm:px-3">
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="h-2.5 w-2.5 fill-current sm:h-3 sm:w-3"
+          >
+            <path d="M13.6823 10.6218L20.2391 3H18.6854L12.9921 9.61788L8.44486 3H3.2002L10.0765 13.0074L3.2002 21H4.75404L10.7663 14.0113L15.5685 21H20.8131L13.6819 10.6218H13.6823ZM11.5541 13.0956L10.8574 12.0991L5.31391 4.16971H7.70053L12.1742 10.5689L12.8709 11.5655L18.6861 19.8835H16.2995L11.5541 13.096V13.0956Z" />
+          </svg>
+          <span>{t.followCta}</span>
+        </span>
+      </a>
+
       {/* Drag & drop overlay */}
       {isDraggingOver && (
         <div
           aria-live="polite"
-          className="pointer-events-none absolute inset-3 z-40 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-blue-400/80 bg-[#0b0c0e]/90 backdrop-blur-xs"
+          className="pointer-events-none absolute inset-4 z-40 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[var(--studio-ink)] bg-[var(--studio-surface)]/92 backdrop-blur-sm"
         >
-          <Upload className="mb-2.5 h-7 w-7 text-blue-400" aria-hidden="true" />
-          <p className="text-sm font-semibold text-zinc-100">{t.dropOverlayTitle}</p>
-          <p className="mt-1 text-xs text-zinc-400">{t.dropOverlaySubtitle}</p>
+          <Upload className="mb-2.5 h-7 w-7 text-[var(--studio-ink)]" aria-hidden="true" />
+          <p className="text-sm font-semibold text-[var(--studio-ink)]">{t.dropOverlayTitle}</p>
+          <p className="mt-1 text-xs text-[var(--studio-muted)]">{t.dropOverlaySubtitle}</p>
         </div>
       )}
     </main>

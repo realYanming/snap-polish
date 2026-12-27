@@ -16,13 +16,15 @@ SnapPolish V2 is a lightweight, canvas-first screenshot studio running 100% loca
 - **Aspect Ratios Built for Publishing**: Defaults to `Auto` (adapts to your screenshot), with one-click switching to `1:1`, `4:5`, `16:9`, and `9:16`. Screenshots stay completely visible (`Contain / Fit`) without accidental cropping.
 - **Upgraded Background System**:
   - **Minimal Studio**: All 9 classic studio solids, gradients, liquid aurora blends, and clean alpha transparency (no unwanted outer border).
+  - **macOS Wallpapers**: 5 original procedural MacBook-inspired wallpapers (Sequoia Twilight, Sonoma Silk, Ventura Warm Arc, Monterey Ribbon, Titanium Flow) stored as same-origin WebP assets.
   - **Scenic Desktop**: 6 same-origin compressed atmospheric landscape wallpapers.
   - **Editorial Texture**: 5 tactile paper, darkroom film grain, risograph, linen, and matte slate textures.
   - **Pixel Landscape**: 5 crisp Bayer-dithered pixel-art landscapes rendered with nearest-neighbor background sharpness while keeping foreground screenshots razor sharp.
+  - **ASCII Vector Fields**: 5 native Canvas vector-crisp monospace ASCII presets (Topographic, Terminal Matrix, Paper ASCII, Acid Terminal, Halftone ASCII) rendered at exact output resolution across 1x/2x and all 5 aspect ratios.
   - **Auto Blur**: Edge-bleed-free overscanned Gaussian blur derived from your active screenshot.
   - **Custom Local Image & Color/Gradient**: Upload any local background image (zero server upload, cover framing, automatic Object URL cleanup) or customize solid colors and linear gradients.
   - **Progressive Background Adjust**: Collapsible Blur, Brightness, Overlay tint, Zoom, and 3x3 Focal Point controls.
-- **Quiet Pro Studio Interface**: Neutral dark workspace, Top Bar export & ratio controls (`Copy` primary CTA + `PNG · 2x` save menu), 3-tab Inspector (`Scenes / Layout / Style`), drag-and-drop & Replace image workflow, keyboard accessibility, and Chinese / English bilingual toggle.
+- **High-Contrast Minimal Studio Interface**: DesignMe-inspired monochrome Ink system defaulting to Light Studio with one-click Light / Dark mode toggle, fully rounded pill controls, Top Bar export & ratio controls (`Copy` primary Ink pill + `PNG · 2x` save menu), 3-tab Inspector (`Scenes / Layout / Style`), floating creator Follow badge (DOM-only, excluded from exports), drag-and-drop & Replace image workflow, keyboard accessibility, and Chinese / English bilingual toggle.
 
 ## Tech Stack
 

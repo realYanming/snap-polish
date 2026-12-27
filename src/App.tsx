@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InspectorPanel } from './components/InspectorPanel';
-import { TopBar } from './components/TopBar';
+import { TopBar, type StudioTheme } from './components/TopBar';
 import { WorkspaceCanvas } from './components/WorkspaceCanvas';
 import {
   UI_TEXT,
@@ -36,8 +36,21 @@ import type {
 
 type StatusTone = 'default' | 'success' | 'error';
 
+const THEME_STORAGE_KEY = 'snap_polish_theme';
+
+function getSavedTheme(): StudioTheme {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage errors in restricted contexts.
+  }
+  return 'light';
+}
+
 export function App() {
   const [language, setLanguage] = useState<Language>(() => getSavedLanguage());
+  const [theme, setTheme] = useState<StudioTheme>(() => getSavedTheme());
   const [scene, setScene] = useState<SceneState>(() => createInitialSceneState());
 
   const [shotImage, setShotImage] = useState<HTMLImageElement | null>(null);
@@ -72,6 +85,16 @@ export function App() {
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
     saveLanguage(language);
   }, [language, t.documentTitle]);
+
+  // Keep Light / Dark Studio theme synchronized and persisted
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [theme]);
 
   // Cleanup any allocated blob URLs on unmount
   useEffect(() => {
@@ -131,7 +154,6 @@ export function App() {
 
     let cancelled = false;
     const img = new Image();
-    // Same-origin or blob: URL never triggers CORS taint
     img.onload = () => {
       if (cancelled) return;
       setBgImage(img);
@@ -206,7 +228,10 @@ export function App() {
     };
   }, [loadScreenshotFile]);
 
-  // Handlers
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
   const handleSelectPreset = useCallback((preset: ScenePreset) => {
     setScene((prev) =>
       buildStateFromPreset(preset, prev.canvas, {
@@ -347,7 +372,6 @@ export function App() {
     []
   );
 
-  // Copy handler: invokes copySceneToClipboard synchronously inside click turn for Safari gesture safety
   const handleCopy = useCallback(() => {
     if (!shotImage) return;
 
@@ -402,17 +426,17 @@ export function App() {
     [shotImage, bgImage, scene, announce]
   );
 
-  const statusToneClass =
+  const statusToneStyle =
     statusTone === 'error'
-      ? 'text-rose-400'
+      ? { color: 'var(--studio-status-error)' }
       : statusTone === 'success'
-        ? 'text-emerald-400'
-        : 'text-zinc-400';
+        ? { color: 'var(--studio-status-success)' }
+        : { color: 'var(--studio-muted)' };
 
   const statusText = String(t[statusKey] ?? '');
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#0b0c0e] text-zinc-100">
+    <div className="flex h-full flex-col overflow-hidden bg-[var(--studio-canvas)] text-[var(--studio-ink)]">
       <input
         ref={fileInputRef}
         id="screenshotFileInput"
@@ -430,6 +454,8 @@ export function App() {
         t={t}
         language={language}
         onLanguageChange={setLanguage}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         state={scene}
         hasImage={Boolean(shotImage)}
         shotNaturalSize={
@@ -486,21 +512,22 @@ export function App() {
       </div>
 
       {/* Compact Studio Status & Attribution Footer */}
-      <footer className="flex h-8 shrink-0 items-center justify-between gap-4 border-t border-white/[0.08] bg-[#121316] px-3 text-[11px] sm:px-4">
+      <footer className="flex h-9 shrink-0 items-center justify-between gap-4 border-t border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-[11px] sm:px-4">
         <p
           role="status"
           aria-live="polite"
-          className={`truncate ${statusToneClass}`}
+          style={statusToneStyle}
+          className="truncate font-medium"
         >
           {statusText}
         </p>
 
-        <div className="flex shrink-0 items-center gap-3 text-zinc-500">
+        <div className="flex shrink-0 items-center gap-3 text-[var(--studio-muted)]">
           <a
             href="https://github.com/realYanming/snap-polish"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-200"
+            className="inline-flex items-center gap-1.5 rounded-full transition-colors hover:text-[var(--studio-ink)]"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 fill-current">
               <path
@@ -511,14 +538,14 @@ export function App() {
             </svg>
             <span>{t.githubLabel}</span>
           </a>
-          <span aria-hidden="true" className="text-white/15">
+          <span aria-hidden="true" className="opacity-25">
             |
           </span>
           <a
             href="https://x.com/realYanming"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 transition-colors hover:text-zinc-200"
+            className="inline-flex items-center gap-1 rounded-full transition-colors hover:text-[var(--studio-ink)]"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3 w-3 fill-current">
               <path d="M13.6823 10.6218L20.2391 3H18.6854L12.9921 9.61788L8.44486 3H3.2002L10.0765 13.0074L3.2002 21H4.75404L10.7663 14.0113L15.5685 21H20.8131L13.6819 10.6218H13.6823ZM11.5541 13.0956L10.8574 12.0991L5.31391 4.16971H7.70053L12.1742 10.5689L12.8709 11.5655L18.6861 19.8835H16.2995L11.5541 13.096V13.0956Z" />

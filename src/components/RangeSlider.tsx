@@ -35,11 +35,11 @@ export function RangeSlider({
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
-          className="text-xs font-medium text-zinc-300 select-none"
+          className="text-xs font-medium text-[var(--studio-ink)] select-none"
         >
           {label}
         </label>
-        <span className="font-mono-num text-[11px] text-zinc-400">
+        <span className="font-mono-num rounded-full bg-[var(--studio-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--studio-muted)]">
           {displayValue}
         </span>
       </div>

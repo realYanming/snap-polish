@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -16,10 +16,12 @@ import {
   SCENE_PRESETS,
   resolvePublicAsset,
 } from '../data/presets';
+import { drawAsciiSurface } from '../engine/ascii';
 import type { TranslationPack } from '../data/i18n';
 import type {
   AlignmentX,
   AlignmentY,
+  AsciiConfig,
   BackgroundSourceTab,
   BackgroundState,
   InspectorTab,
@@ -31,6 +33,37 @@ import type {
   StyleState,
 } from '../engine/types';
 import { RangeSlider } from './RangeSlider';
+
+function AsciiThumbnail({ config }: { config: AsciiConfig }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    drawAsciiSurface(ctx, {
+      config,
+      width: canvas.width,
+      height: canvas.height,
+      logicalWidth: 640,
+      logicalHeight: 400,
+      zoom: 1,
+      positionX: 0.5,
+      positionY: 0.5,
+    });
+  }, [config]);
+
+  return (
+    <canvas
+      ref={ref}
+      width={240}
+      height={150}
+      aria-hidden="true"
+      className="h-full w-full object-cover"
+    />
+  );
+}
 
 interface InspectorPanelProps {
   t: TranslationPack;
@@ -119,8 +152,10 @@ export function InspectorPanel({
   const blurPresets = SCENE_PRESETS.filter((p) => p.category === 'blur');
 
   const bgType = state.background.type;
-  const supportsAdjust = bgType === 'image' || bgType === 'screenshotBlur';
-  const showFocalAndZoom = bgType === 'image' || bgType === 'screenshotBlur';
+  const supportsAdjust =
+    bgType === 'image' || bgType === 'screenshotBlur' || bgType === 'ascii';
+  const showFocalAndZoom =
+    bgType === 'image' || bgType === 'screenshotBlur' || bgType === 'ascii';
 
   const gradStart = state.background.gradient.stops[0]?.color ?? '#3f3f46';
   const gradEnd =
@@ -130,44 +165,42 @@ export function InspectorPanel({
   const panelContent = (
     <aside
       aria-label={t.inspectorToggle}
-      className="flex h-full w-full flex-col border-l border-white/[0.08] bg-[#121316] lg:w-[344px] lg:shrink-0"
+      className="flex h-full w-full flex-col border-l border-[var(--studio-border)] bg-[var(--studio-surface)] lg:w-[348px] lg:shrink-0"
     >
-      {/* Task Tabs */}
-      <div
-        role="tablist"
-        aria-label={t.inspectorToggle}
-        className="grid shrink-0 grid-cols-3 border-b border-white/[0.08] px-2 pt-2"
-      >
-        {tabs.map((tab, idx) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              ref={(el) => {
-                tabRefs.current[idx] = el;
-              }}
-              id={`inspector-tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`inspector-panel-${tab.id}`}
-              tabIndex={selected ? 0 : -1}
-              onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              onClick={() => onTabChange(tab.id)}
-              className={`relative pb-2.5 pt-1.5 text-xs font-medium transition-colors ${
-                selected ? 'text-zinc-100' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {tab.label}
-              {selected && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-blue-500"
-                />
-              )}
-            </button>
-          );
-        })}
+      {/* Fully Rounded Pill Segmented Task Tabs */}
+      <div className="shrink-0 border-b border-[var(--studio-border)] px-3.5 py-3">
+        <div
+          role="tablist"
+          aria-label={t.inspectorToggle}
+          className="grid grid-cols-3 gap-1 rounded-full bg-[var(--studio-subtle)] p-1 ring-1 ring-[var(--studio-border)]"
+        >
+          {tabs.map((tab, idx) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                id={`inspector-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`inspector-panel-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                onClick={() => onTabChange(tab.id)}
+                className={`rounded-full py-1.5 text-xs font-semibold transition-colors ${
+                  selected
+                    ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)] shadow-xs'
+                    : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Scrollable Tab Body */}
@@ -180,8 +213,8 @@ export function InspectorPanel({
             aria-labelledby="inspector-tab-scenes"
             className="space-y-4"
           >
-            {/* 4 Background Entry Points */}
-            <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#0b0c0e] p-1 ring-1 ring-white/[0.06]">
+            {/* 4 Background Entry Points (Pill Bar) */}
+            <div className="grid grid-cols-4 gap-1 rounded-full bg-[var(--studio-subtle)] p-1 ring-1 ring-[var(--studio-border)]">
               {(
                 [
                   { id: 'presets', label: t.sourcePresets, icon: ImageIcon },
@@ -198,14 +231,14 @@ export function InspectorPanel({
                     type="button"
                     aria-pressed={active}
                     onClick={() => onSourceTabChange(src.id)}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors ${
+                    className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] font-semibold transition-colors ${
                       active
-                        ? 'bg-[#1f2228] text-zinc-100 shadow-xs'
-                        : 'text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] shadow-xs ring-1 ring-[var(--studio-border)]'
+                        : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="truncate">{src.label}</span>
+                    <span className="truncate px-1">{src.label}</span>
                   </button>
                 );
               })}
@@ -214,14 +247,16 @@ export function InspectorPanel({
             {/* SOURCE 1: PRESETS */}
             {sourceTab === 'presets' && (
               <div className="space-y-3">
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {(
                     [
                       { id: 'all', label: t.catAll },
                       { id: 'minimal', label: t.catMinimal },
+                      { id: 'macos', label: t.catMacos },
                       { id: 'scenic', label: t.catScenic },
                       { id: 'editorial', label: t.catEditorial },
                       { id: 'pixel', label: t.catPixel },
+                      { id: 'ascii', label: t.catAscii },
                     ] as const
                   ).map((cat) => {
                     const active = categoryFilter === cat.id;
@@ -231,10 +266,10 @@ export function InspectorPanel({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setCategoryFilter(cat.id)}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                           active
-                            ? 'bg-zinc-100 text-zinc-950'
-                            : 'bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200'
+                            ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)]'
+                            : 'border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
                         }`}
                       >
                         {cat.label}
@@ -243,7 +278,7 @@ export function InspectorPanel({
                   })}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   {presetCatalog.map((preset) => {
                     const isActive =
                       state.template.id === preset.id &&
@@ -261,10 +296,10 @@ export function InspectorPanel({
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => onSelectPreset(preset)}
-                        className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition-all ${
+                        className={`group relative flex flex-col overflow-hidden rounded-2xl border text-left transition-all ${
                           isActive
-                            ? 'border-blue-500 ring-1 ring-blue-500/60'
-                            : 'border-white/[0.08] hover:border-white/20'
+                            ? 'border-2 border-[var(--studio-ink)] shadow-sm'
+                            : 'border-[var(--studio-border)] hover:border-[var(--studio-border-strong)]'
                         }`}
                       >
                         <div
@@ -291,16 +326,20 @@ export function InspectorPanel({
                             />
                           )}
 
+                          {preset.background.type === 'ascii' && preset.background.ascii && (
+                            <AsciiThumbnail config={preset.background.ascii} />
+                          )}
+
                           {/* Miniature mock screenshot window to communicate finished output */}
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 py-3"
                           >
                             <div
-                              className={`h-full w-full rounded-[4px] border shadow-md ${
+                              className={`h-full w-full rounded-md border shadow-md ${
                                 preset.isLightSurface
-                                  ? 'border-black/15 bg-white/75'
-                                  : 'border-white/20 bg-zinc-900/65'
+                                  ? 'border-black/15 bg-white/80'
+                                  : 'border-white/25 bg-zinc-950/65'
                               }`}
                             >
                               <div className="flex gap-0.5 px-1.5 pt-1">
@@ -312,14 +351,14 @@ export function InspectorPanel({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between bg-[#16181d] px-2 py-1.5">
-                          <span className="truncate text-[11px] font-medium text-zinc-200">
+                        <div className="flex items-center justify-between bg-[var(--studio-surface)] px-2.5 py-2">
+                          <span className="truncate text-[11px] font-semibold text-[var(--studio-ink)]">
                             {name}
                           </span>
                           {isActive && (
                             <span
                               aria-hidden="true"
-                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500"
+                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--studio-ink)]"
                             />
                           )}
                         </div>
@@ -333,7 +372,7 @@ export function InspectorPanel({
             {/* SOURCE 2: AUTO BLUR */}
             {sourceTab === 'blur' && (
               <div className="space-y-3">
-                <p className="text-xs leading-relaxed text-zinc-400">
+                <p className="text-xs leading-relaxed text-[var(--studio-muted)]">
                   {t.autoBlurNote}
                 </p>
                 <div className="grid grid-cols-1 gap-2">
@@ -346,14 +385,14 @@ export function InspectorPanel({
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => onSelectPreset(preset)}
-                        className={`flex items-center gap-3 rounded-lg border p-2 text-left transition-colors ${
+                        className={`flex items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors ${
                           isActive
-                            ? 'border-blue-500 bg-blue-500/10'
-                            : 'border-white/[0.08] bg-[#16181d] hover:border-white/20'
+                            ? 'border-2 border-[var(--studio-ink)] bg-[var(--studio-subtle)]'
+                            : 'border-[var(--studio-border)] bg-[var(--studio-surface)] hover:border-[var(--studio-border-strong)]'
                         }`}
                       >
                         <div
-                          className="relative h-12 w-18 shrink-0 overflow-hidden rounded-md border border-white/10"
+                          className="relative h-12 w-18 shrink-0 overflow-hidden rounded-xl border border-[var(--studio-border)]"
                           style={{ background: preset.previewCss }}
                         >
                           {shotPreviewUrl && (
@@ -376,14 +415,14 @@ export function InspectorPanel({
                           />
                           <div
                             aria-hidden="true"
-                            className="absolute inset-2 rounded-[3px] border border-white/25 bg-zinc-900/75"
+                            className="absolute inset-2 rounded-[4px] border border-white/25 bg-zinc-900/75"
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-medium text-zinc-100">
+                          <div className="text-xs font-semibold text-[var(--studio-ink)]">
                             {name}
                           </div>
-                          <div className="font-mono-num mt-0.5 text-[11px] text-zinc-400">
+                          <div className="font-mono-num mt-0.5 text-[11px] text-[var(--studio-muted)]">
                             Blur {preset.background.blur} ·{' '}
                             {Math.round((preset.background.brightness ?? 1) * 100)}%
                           </div>
@@ -409,29 +448,29 @@ export function InspectorPanel({
                     e.target.value = '';
                   }}
                 />
-                <div className="rounded-lg border border-white/[0.08] bg-[#16181d] p-3.5">
-                  <div className="text-xs font-medium text-zinc-100">
+                <div className="rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-subtle)] p-4">
+                  <div className="text-xs font-semibold text-[var(--studio-ink)]">
                     {t.uploadBgTitle}
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--studio-muted)]">
                     {t.uploadBgDesc}
                   </p>
 
                   {state.background.customImageUrl && (
-                    <div className="mt-3 overflow-hidden rounded-md border border-white/10">
+                    <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
                       <img
                         src={state.background.customImageUrl}
                         alt={state.background.customImageName ?? 'Custom background'}
                         className="aspect-[16/9] w-full object-cover"
                       />
-                      <div className="flex items-center justify-between gap-2 bg-[#0f1013] px-2.5 py-1.5">
-                        <span className="truncate text-[11px] text-zinc-300">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2">
+                        <span className="truncate text-[11px] font-medium text-[var(--studio-ink)]">
                           {state.background.customImageName || 'local-image'}
                         </span>
                         <button
                           type="button"
                           onClick={onClearCustomBackground}
-                          className="inline-flex shrink-0 items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-200"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-[var(--studio-muted)] hover:bg-[var(--studio-subtle)] hover:text-[var(--studio-ink)]"
                         >
                           <Trash2 className="h-3 w-3" aria-hidden="true" />
                           <span>{t.uploadBgClear}</span>
@@ -443,7 +482,7 @@ export function InspectorPanel({
                   <button
                     type="button"
                     onClick={() => bgFileInputRef.current?.click()}
-                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-md border border-white/12 bg-white/[0.05] text-xs font-medium text-zinc-100 transition-colors hover:bg-white/[0.1]"
+                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-[var(--studio-ink)] text-xs font-semibold text-[var(--studio-ink-inv)] transition-colors hover:bg-[var(--studio-ink-hover)]"
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
@@ -453,7 +492,7 @@ export function InspectorPanel({
                     </span>
                   </button>
 
-                  <p className="mt-2.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
+                  <p className="mt-2.5 flex items-center gap-1.5 text-[11px] text-[var(--studio-muted)]">
                     <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{t.uploadBgPrivacy}</span>
                   </p>
@@ -464,7 +503,7 @@ export function InspectorPanel({
             {/* SOURCE 4: COLOR / GRADIENT / TRANSPARENT */}
             {sourceTab === 'color' && (
               <div className="space-y-3.5">
-                <div className="grid grid-cols-3 gap-1 rounded-md bg-[#0b0c0e] p-1 ring-1 ring-white/[0.06]">
+                <div className="grid grid-cols-3 gap-1 rounded-full bg-[var(--studio-subtle)] p-1 ring-1 ring-[var(--studio-border)]">
                   {(
                     [
                       { id: 'solid', label: t.colorModeSolid },
@@ -496,10 +535,10 @@ export function InspectorPanel({
                             onUpdateBackground({ type: 'transparent' });
                           }
                         }}
-                        className={`rounded py-1.5 text-xs font-medium transition-colors ${
+                        className={`rounded-full py-1.5 text-xs font-semibold transition-colors ${
                           active
-                            ? 'bg-[#1f2228] text-zinc-100'
-                            : 'text-zinc-400 hover:text-zinc-200'
+                            ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)]'
+                            : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                         }`}
                       >
                         {mode.label}
@@ -510,7 +549,7 @@ export function InspectorPanel({
 
                 {state.background.type === 'solid' && (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-6 gap-1.5">
+                    <div className="grid grid-cols-6 gap-2">
                       {CUSTOM_SOLID_SWATCHES.map((hex) => {
                         const active =
                           state.background.solidColor.toLowerCase() ===
@@ -527,10 +566,10 @@ export function InspectorPanel({
                                 solidColor: hex,
                               })
                             }
-                            className={`h-8 rounded-md border transition-transform ${
+                            className={`h-8 rounded-full border transition-transform ${
                               active
-                                ? 'border-blue-400 ring-2 ring-blue-500/50'
-                                : 'border-white/15 hover:scale-105'
+                                ? 'scale-105 border-2 border-[var(--studio-ink)] ring-2 ring-[var(--studio-ink)]/25'
+                                : 'border-[var(--studio-border-strong)] hover:scale-105'
                             }`}
                             style={{ backgroundColor: hex }}
                           />
@@ -538,15 +577,15 @@ export function InspectorPanel({
                       })}
                     </div>
 
-                    <div className="flex items-center justify-between rounded-md border border-white/[0.08] bg-[#16181d] px-3 py-2">
+                    <div className="flex items-center justify-between rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-subtle)] px-3.5 py-2.5">
                       <label
                         htmlFor="customSolidPicker"
-                        className="text-xs font-medium text-zinc-300"
+                        className="text-xs font-medium text-[var(--studio-ink)]"
                       >
                         {t.colorSolidLabel}
                       </label>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono-num text-[11px] uppercase text-zinc-400">
+                        <span className="font-mono-num text-[11px] uppercase text-[var(--studio-muted)]">
                           {state.background.solidColor}
                         </span>
                         <input
@@ -559,7 +598,7 @@ export function InspectorPanel({
                               solidColor: e.target.value,
                             })
                           }
-                          className="h-6 w-8 cursor-pointer rounded border border-white/15 bg-transparent"
+                          className="h-6 w-8 cursor-pointer rounded-full border border-[var(--studio-border-strong)] bg-transparent"
                         />
                       </div>
                     </div>
@@ -568,7 +607,7 @@ export function InspectorPanel({
 
                 {state.background.type === 'gradient' && (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-3 gap-2">
                       {CUSTOM_GRADIENT_SWATCHES.map((g) => (
                         <button
                           key={g.id}
@@ -586,7 +625,7 @@ export function InspectorPanel({
                               },
                             })
                           }
-                          className="h-9 rounded-md border border-white/15 transition-transform hover:scale-[1.03]"
+                          className="h-9 rounded-2xl border border-[var(--studio-border-strong)] transition-transform hover:scale-[1.03]"
                           style={{
                             background: `linear-gradient(${g.angle}deg, ${g.start}, ${g.end})`,
                           }}
@@ -595,10 +634,10 @@ export function InspectorPanel({
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="flex items-center justify-between rounded-md border border-white/[0.08] bg-[#16181d] px-2.5 py-2">
+                      <div className="flex items-center justify-between rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-subtle)] px-3 py-2">
                         <label
                           htmlFor="gradStartPicker"
-                          className="text-xs text-zinc-300"
+                          className="text-xs font-medium text-[var(--studio-ink)]"
                         >
                           {t.colorStartLabel}
                         </label>
@@ -618,13 +657,13 @@ export function InspectorPanel({
                               },
                             })
                           }
-                          className="h-6 w-7 cursor-pointer rounded border border-white/15 bg-transparent"
+                          className="h-6 w-7 cursor-pointer rounded-full border border-[var(--studio-border-strong)] bg-transparent"
                         />
                       </div>
-                      <div className="flex items-center justify-between rounded-md border border-white/[0.08] bg-[#16181d] px-2.5 py-2">
+                      <div className="flex items-center justify-between rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-subtle)] px-3 py-2">
                         <label
                           htmlFor="gradEndPicker"
-                          className="text-xs text-zinc-300"
+                          className="text-xs font-medium text-[var(--studio-ink)]"
                         >
                           {t.colorEndLabel}
                         </label>
@@ -644,7 +683,7 @@ export function InspectorPanel({
                               },
                             })
                           }
-                          className="h-6 w-7 cursor-pointer rounded border border-white/15 bg-transparent"
+                          className="h-6 w-7 cursor-pointer rounded-full border border-[var(--studio-border-strong)] bg-transparent"
                         />
                       </div>
                     </div>
@@ -669,32 +708,32 @@ export function InspectorPanel({
                 )}
 
                 {state.background.type === 'transparent' && (
-                  <p className="rounded-lg border border-white/[0.08] bg-[#16181d] p-3 text-xs leading-relaxed text-zinc-400">
+                  <p className="rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-subtle)] p-3.5 text-xs leading-relaxed text-[var(--studio-muted)]">
                     {t.transparentDesc}
                   </p>
                 )}
               </div>
             )}
 
-            {/* Collapsible Adjust Section (Progressive Disclosure, only shown when relevant) */}
+            {/* Collapsible Adjust Section (Rounded-3xl Container, Progressive Disclosure) */}
             {supportsAdjust && (
-              <div className="border-t border-white/[0.08] pt-3">
+              <div className="rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-subtle)] p-3.5">
                 <button
                   type="button"
                   aria-expanded={adjustOpen}
                   onClick={() => setAdjustOpen((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-md py-1 text-xs font-medium text-zinc-200 transition-colors hover:text-white"
+                  className="flex w-full items-center justify-between rounded-full text-xs font-semibold text-[var(--studio-ink)]"
                 >
                   <span>{t.adjustHeading}</span>
                   {adjustOpen ? (
-                    <ChevronDown className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+                    <ChevronDown className="h-4 w-4 text-[var(--studio-muted)]" aria-hidden="true" />
                   ) : (
-                    <ChevronRight className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 text-[var(--studio-muted)]" aria-hidden="true" />
                   )}
                 </button>
 
                 {adjustOpen && (
-                  <div className="mt-3 space-y-3.5">
+                  <div className="mt-3.5 space-y-3.5 border-t border-[var(--studio-border)] pt-3.5">
                     <RangeSlider
                       label={t.blurLabel}
                       min={0}
@@ -729,14 +768,14 @@ export function InspectorPanel({
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
-                          aria-pressed={state.background.overlayColor === '#000000' || state.background.overlayColor === '#09090b'}
+                          aria-pressed={state.background.overlayColor !== '#ffffff'}
                           onClick={() =>
                             onUpdateBackground({ overlayColor: '#000000' })
                           }
-                          className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                          className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
                             state.background.overlayColor !== '#ffffff'
-                              ? 'border-blue-500/60 bg-blue-500/15 text-blue-200'
-                              : 'border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
+                              ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)]'
+                              : 'border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                           }`}
                         >
                           {t.overlayTintDark}
@@ -747,10 +786,10 @@ export function InspectorPanel({
                           onClick={() =>
                             onUpdateBackground({ overlayColor: '#ffffff' })
                           }
-                          className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                          className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
                             state.background.overlayColor === '#ffffff'
-                              ? 'border-blue-500/60 bg-blue-500/15 text-blue-200'
-                              : 'border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
+                              ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)]'
+                              : 'border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                           }`}
                         >
                           {t.overlayTintLight}
@@ -770,10 +809,10 @@ export function InspectorPanel({
                         />
 
                         <div className="space-y-1.5">
-                          <span className="block text-xs font-medium text-zinc-300">
+                          <span className="block text-xs font-medium text-[var(--studio-ink)]">
                             {t.focalPointLabel}
                           </span>
-                          <div className="grid w-28 grid-cols-3 gap-1 rounded-md border border-white/[0.08] bg-[#0b0c0e] p-1">
+                          <div className="grid w-28 grid-cols-3 gap-1 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1.5">
                             {FOCAL_POINTS.map((fp) => {
                               const active =
                                 Math.abs(state.background.positionX - fp.x) < 0.05 &&
@@ -790,10 +829,10 @@ export function InspectorPanel({
                                       positionY: fp.y,
                                     })
                                   }
-                                  className={`flex h-6 items-center justify-center rounded transition-colors ${
+                                  className={`flex h-6 items-center justify-center rounded-full transition-colors ${
                                     active
-                                      ? 'bg-blue-600 text-white'
-                                      : 'bg-white/[0.04] text-zinc-500 hover:bg-white/[0.1]'
+                                      ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)]'
+                                      : 'bg-[var(--studio-subtle)] text-[var(--studio-muted)] hover:bg-[var(--studio-hover)]'
                                   }`}
                                 >
                                   <span
@@ -841,10 +880,10 @@ export function InspectorPanel({
             />
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-zinc-300">
+              <span className="block text-xs font-medium text-[var(--studio-ink)]">
                 {t.alignHLabel}
               </span>
-              <div className="grid grid-cols-3 gap-1 rounded-md bg-[#0b0c0e] p-1 ring-1 ring-white/[0.06]">
+              <div className="grid grid-cols-3 gap-1 rounded-full bg-[var(--studio-subtle)] p-1 ring-1 ring-[var(--studio-border)]">
                 {(
                   [
                     { id: 'left', label: t.alignLeft },
@@ -859,10 +898,10 @@ export function InspectorPanel({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onUpdateLayout({ alignX: item.id })}
-                      className={`rounded py-1.5 text-xs font-medium transition-colors ${
+                      className={`rounded-full py-1.5 text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-[#1f2228] text-zinc-100'
-                          : 'text-zinc-400 hover:text-zinc-200'
+                          ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)]'
+                          : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
                       {item.label}
@@ -873,10 +912,10 @@ export function InspectorPanel({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-zinc-300">
+              <span className="block text-xs font-medium text-[var(--studio-ink)]">
                 {t.alignVLabel}
               </span>
-              <div className="grid grid-cols-3 gap-1 rounded-md bg-[#0b0c0e] p-1 ring-1 ring-white/[0.06]">
+              <div className="grid grid-cols-3 gap-1 rounded-full bg-[var(--studio-subtle)] p-1 ring-1 ring-[var(--studio-border)]">
                 {(
                   [
                     { id: 'top', label: t.alignTop },
@@ -891,10 +930,10 @@ export function InspectorPanel({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onUpdateLayout({ alignY: item.id })}
-                      className={`rounded py-1.5 text-xs font-medium transition-colors ${
+                      className={`rounded-full py-1.5 text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-[#1f2228] text-zinc-100'
-                          : 'text-zinc-400 hover:text-zinc-200'
+                          ? 'bg-[var(--studio-ink)] text-[var(--studio-ink-inv)]'
+                          : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
                       {item.label}
@@ -904,7 +943,7 @@ export function InspectorPanel({
               </div>
             </div>
 
-            <p className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 text-[11px] leading-relaxed text-zinc-400">
+            <p className="rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-subtle)] p-3.5 text-[11px] leading-relaxed text-[var(--studio-muted)]">
               {t.canvasRatioNote}
             </p>
           </div>
@@ -959,16 +998,16 @@ export function InspectorPanel({
         )}
       </div>
 
-      {/* Inspector Footer: Modified state & restrained Reset button (keeps Canvas Ratio) */}
-      <div className="flex shrink-0 items-center justify-between border-t border-white/[0.08] px-3.5 py-2.5">
+      {/* Inspector Footer: Modified pill & restrained Reset pill (keeps Canvas Ratio) */}
+      <div className="flex shrink-0 items-center justify-between border-t border-[var(--studio-border)] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           {state.template.modified && (
-            <span className="rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
+            <span className="rounded-full bg-[var(--studio-subtle)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--studio-ink)] ring-1 ring-[var(--studio-border)]">
               {t.modifiedBadge}
             </span>
           )}
           {!hasImage && !state.template.modified && (
-            <span className="text-[11px] text-zinc-500">
+            <span className="text-[11px] font-medium text-[var(--studio-faint)]">
               {t.brandName} V2
             </span>
           )}
@@ -977,7 +1016,7 @@ export function InspectorPanel({
         <button
           type="button"
           onClick={onResetScene}
-          className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs font-medium text-[var(--studio-muted)] transition-colors hover:border-[var(--studio-border-strong)] hover:bg-[var(--studio-subtle)] hover:text-[var(--studio-ink)]"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t.resetScene}</span>
@@ -993,14 +1032,14 @@ export function InspectorPanel({
 
       {/* Narrow / mobile bottom sheet overlay */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/60 lg:hidden">
+        <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/50 backdrop-blur-xs lg:hidden">
           <button
             type="button"
             aria-label="Close inspector"
             onClick={onCloseMobile}
             className="flex-1"
           />
-          <div className="h-[68vh] w-full overflow-hidden rounded-t-2xl border-t border-white/10 bg-[#121316]">
+          <div className="h-[70vh] w-full overflow-hidden rounded-t-3xl border-t border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-[var(--studio-shadow)]">
             {panelContent}
           </div>
         </div>

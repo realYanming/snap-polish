@@ -1,3 +1,4 @@
+import { drawAsciiSurface } from './ascii';
 import { computeCanvasMetrics } from './layout';
 import type { CanvasMetrics, GradientConfig, SceneState } from './types';
 
@@ -342,6 +343,132 @@ function drawImageBackground(
   }
 }
 
+/**
+ * Draws a native vector-level ASCII background directly at output resolution,
+ * with overscanned edge-bleed-free blur & brightness when Adjust controls are active.
+ */
+function drawAsciiBackground(
+  ctx: CanvasRenderingContext2D,
+  dstW: number,
+  dstH: number,
+  logicalW: number,
+  logicalH: number,
+  scale: number,
+  state: SceneState,
+  mode: 'preview' | 'export'
+): void {
+  const { ascii, blur, brightness, zoom, positionX, positionY, overlayColor, overlayOpacity } =
+    state.background;
+
+  const blurLogical = Math.max(0, blur);
+  const needsBlur = blurLogical > 0.25;
+  const needsBrightness = Math.abs(brightness - 1) > 0.01;
+
+  if (!needsBlur && !needsBrightness) {
+    drawAsciiSurface(ctx, {
+      config: ascii,
+      width: dstW,
+      height: dstH,
+      logicalWidth: logicalW,
+      logicalHeight: logicalH,
+      zoom,
+      positionX,
+      positionY,
+    });
+  } else {
+    const maxWorkEdge = mode === 'preview' ? 760 : 1920;
+    const workScale = Math.min(1, maxWorkEdge / Math.max(dstW, dstH));
+    const innerW = Math.max(16, Math.round(dstW * workScale));
+    const innerH = Math.max(16, Math.round(dstH * workScale));
+    const blurWorkPx = blurLogical * scale * workScale;
+    const pad = needsBlur ? Math.min(320, Math.max(12, Math.ceil(blurWorkPx * 3.2))) : 0;
+
+    const srcBuf = document.createElement('canvas');
+    srcBuf.width = innerW + pad * 2;
+    srcBuf.height = innerH + pad * 2;
+    const srcCtx = srcBuf.getContext('2d');
+
+    if (srcCtx) {
+      // Render ASCII continuously across overscan region so blur kernel never hits transparent edges
+      drawAsciiSurface(srcCtx, {
+        config: ascii,
+        width: srcBuf.width,
+        height: srcBuf.height,
+        logicalWidth: logicalW,
+        logicalHeight: logicalH,
+        zoom,
+        positionX,
+        positionY,
+        offsetX: pad,
+        offsetY: pad,
+        innerWidth: innerW,
+        innerHeight: innerH,
+      });
+
+      if (supportsCanvasFilter()) {
+        const filteredBuf = document.createElement('canvas');
+        filteredBuf.width = innerW;
+        filteredBuf.height = innerH;
+        const fCtx = filteredBuf.getContext('2d');
+        if (fCtx) {
+          fCtx.filter = needsBrightness ? `brightness(${brightness.toFixed(3)})` : 'none';
+          fCtx.drawImage(srcBuf, -pad, -pad);
+
+          const filters: string[] = [];
+          if (needsBlur) filters.push(`blur(${blurWorkPx.toFixed(2)}px)`);
+          if (needsBrightness) filters.push(`brightness(${brightness.toFixed(3)})`);
+          fCtx.filter = filters.join(' ');
+          fCtx.drawImage(srcBuf, -pad, -pad);
+          fCtx.filter = 'none';
+
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(filteredBuf, 0, 0, innerW, innerH, 0, 0, dstW, dstH);
+          ctx.restore();
+        }
+      } else {
+        if (needsBlur) {
+          const imgData = srcCtx.getImageData(0, 0, srcBuf.width, srcBuf.height);
+          boxBlurImageData(imgData.data, srcBuf.width, srcBuf.height, blurWorkPx);
+          if (needsBrightness) {
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              d[i] = Math.min(255, Math.round(d[i] * brightness));
+              d[i + 1] = Math.min(255, Math.round(d[i + 1] * brightness));
+              d[i + 2] = Math.min(255, Math.round(d[i + 2] * brightness));
+            }
+          }
+          srcCtx.putImageData(imgData, 0, 0);
+        } else if (needsBrightness) {
+          const imgData = srcCtx.getImageData(pad, pad, innerW, innerH);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            d[i] = Math.min(255, Math.round(d[i] * brightness));
+            d[i + 1] = Math.min(255, Math.round(d[i + 1] * brightness));
+            d[i + 2] = Math.min(255, Math.round(d[i + 2] * brightness));
+          }
+          srcCtx.putImageData(imgData, pad, pad);
+        }
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(srcBuf, pad, pad, innerW, innerH, 0, 0, dstW, dstH);
+        ctx.restore();
+      }
+    }
+  }
+
+  if (overlayOpacity > 0.001) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.85, Math.max(0, overlayOpacity));
+    ctx.fillStyle = overlayColor;
+    ctx.fillRect(0, 0, dstW, dstH);
+    ctx.restore();
+  }
+}
+
 function drawShotShadow(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -441,6 +568,18 @@ export function renderSceneToCanvas(
       break;
     case 'screenshotBlur':
       drawImageBackground(ctx, shotImage, targetW, targetH, scale, state, options.mode);
+      break;
+    case 'ascii':
+      drawAsciiBackground(
+        ctx,
+        targetW,
+        targetH,
+        metrics.logicalWidth,
+        metrics.logicalHeight,
+        scale,
+        state,
+        options.mode
+      );
       break;
     case 'image':
       if (bgImage && bgImage.complete && bgImage.naturalWidth > 0) {

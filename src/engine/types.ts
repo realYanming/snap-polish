@@ -7,14 +7,33 @@ export type BackgroundType =
   | 'gradient'
   | 'image'
   | 'screenshotBlur'
+  | 'ascii'
   | 'transparent';
 
 export type SceneCategory =
   | 'minimal'
+  | 'macos'
   | 'scenic'
   | 'editorial'
   | 'pixel'
+  | 'ascii'
   | 'blur';
+
+export type AsciiPatternId =
+  | 'topographic'
+  | 'terminal'
+  | 'paper'
+  | 'acid'
+  | 'halftone';
+
+export interface AsciiConfig {
+  pattern: AsciiPatternId;
+  bgColor: string;
+  bgColorEnd: string;
+  glyphColors: [string, string, string];
+  charset: string;
+  cellSize: number;
+}
 
 export type BackgroundSourceTab = 'presets' | 'blur' | 'upload' | 'color';
 
@@ -47,6 +66,7 @@ export interface BackgroundState {
   type: BackgroundType;
   solidColor: string;
   gradient: GradientConfig;
+  ascii: AsciiConfig;
   imageAssetPath: string | null; // relative path under public/
   customImageUrl: string | null; // local blob: URL
   customImageName: string | null;
