@@ -20,6 +20,7 @@ import {
   exportSceneToPngBlob,
   triggerPngDownload,
 } from './engine/export';
+import { trackEvent } from './utils/analytics';
 import type {
   BackgroundSourceTab,
   BackgroundState,
@@ -128,6 +129,7 @@ export function App() {
         setShotUrl(nextUrl);
         setShotImage(img);
         announce('statusImageLoaded', 'default');
+        trackEvent('event/import-image', 'Import Image');
       };
       img.onerror = () => {
         URL.revokeObjectURL(nextUrl);
@@ -228,8 +230,14 @@ export function App() {
     };
   }, [loadScreenshotFile]);
 
+  const handleLanguageChange = useCallback((nextLanguage: Language) => {
+    setLanguage(nextLanguage);
+    trackEvent('event/switch-language', 'Switch Language');
+  }, []);
+
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+    trackEvent('event/toggle-theme', 'Toggle Theme');
   }, []);
 
   const handleSelectPreset = useCallback((preset: ScenePreset) => {
@@ -239,6 +247,7 @@ export function App() {
         name: prev.background.customImageName,
       })
     );
+    trackEvent('event/select-preset', 'Select Preset');
   }, []);
 
   const handleUpdateBackground = useCallback((patch: Partial<BackgroundState>) => {
@@ -291,6 +300,7 @@ export function App() {
         ratio,
       },
     }));
+    trackEvent('event/change-ratio', 'Change Canvas Ratio');
   }, []);
 
   const handleExportScaleChange = useCallback((exportScale: ExportScale) => {
@@ -301,6 +311,7 @@ export function App() {
         exportScale,
       },
     }));
+    trackEvent('event/change-export-scale', 'Change Export Scale');
   }, []);
 
   const handleUploadCustomBackground = useCallback(
@@ -339,6 +350,7 @@ export function App() {
         },
       }));
       announce('statusBgUploaded', 'success');
+      trackEvent('event/upload-background', 'Upload Custom Background');
     },
     [announce]
   );
@@ -362,6 +374,7 @@ export function App() {
       });
     });
     announce('statusResetDone', 'success');
+    trackEvent('event/reset-scene', 'Reset Scene');
   }, [announce]);
 
   const handleMetricsUpdate = useCallback(
@@ -385,6 +398,7 @@ export function App() {
       .then(() => {
         setCopyPhase('copied');
         announce('statusCopied', 'success');
+        trackEvent('event/copy-image', 'Copy Image');
         if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
         copyTimerRef.current = window.setTimeout(() => {
           setCopyPhase('idle');
@@ -417,6 +431,7 @@ export function App() {
         const { blob } = await exportSceneToPngBlob(shotImage, bgImage, exportState);
         triggerPngDownload(blob, `snap-polish-${Date.now()}.png`);
         announce('statusDownloadStarted', 'success');
+        trackEvent('event/export-image', 'Export Image');
       } catch {
         announce('statusDownloadFailed', 'error');
       } finally {
@@ -453,7 +468,7 @@ export function App() {
       <TopBar
         t={t}
         language={language}
-        onLanguageChange={setLanguage}
+        onLanguageChange={handleLanguageChange}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         state={scene}
